@@ -2,7 +2,7 @@
 
 # Prevent double-loading
 [[ -n "$DOTFILES_LOADED" ]] && return
-export DOTFILES_LOADED=1
+DOTFILES_LOADED=1  # Remove 'export'
 
 DOTFILES_DIR="$HOME/.dotfiles"
 
