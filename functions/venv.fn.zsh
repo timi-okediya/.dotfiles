@@ -1,6 +1,6 @@
 # venv.fn.zsh
 
-venv.init() {
+vv.init() {
   local type="$1"
 
   # ---- validation ----
@@ -52,7 +52,7 @@ venv.init() {
   fi
 }
 
-venv.deactivate() {
+vv.deactivate() {
   command_exists deactivate || {
     echo "No active virtualenv"
     return 1
@@ -62,7 +62,7 @@ venv.deactivate() {
   echo "Virtualenv deactivated"
 }
 
-venv.status() {
+vv.status() {
   [[ -n "$VIRTUAL_ENV" ]] && {
     echo "Active: $VIRTUAL_ENV"
     return
@@ -76,7 +76,7 @@ venv.status() {
   echo "No virtual environment active"
 }
 
-venv.destroy() {
+vv.destroy() {
   echo "This will delete .venv"
 
   rm -rf .venv
@@ -85,7 +85,7 @@ venv.destroy() {
   command_exists pipenv && pipenv --rm 2>/dev/null
 }
 
-venv.rebuild() {
+vv.rebuild() {
   local type="$1"
 
   [[ -z "$type" ]] && {
@@ -97,7 +97,7 @@ venv.rebuild() {
   venv.init "$type"
 }
 
-venv.install() {
+vv.install() {
   [[ -n "$VIRTUAL_ENV" ]] && pip install "$@" && return
 
   command_exists pipenv && pipenv install "$@" && return
@@ -105,7 +105,7 @@ venv.install() {
   echo "No active environment"
 }
 
-venv.uninstall() {
+vv.uninstall() {
   [[ -n "$VIRTUAL_ENV" ]] && pip uninstall "$@" && return
 
   command_exists pipenv && pipenv uninstall "$@" && return
@@ -113,7 +113,7 @@ venv.uninstall() {
   echo "No active environment"
 }
 
-venv.freeze() {
+vv.freeze() {
   [[ -n "$VIRTUAL_ENV" ]] && pip freeze > requirements.txt && {
     echo "requirements.txt created"
     return
@@ -127,17 +127,17 @@ venv.freeze() {
   echo "No environment found"
 }
 
-venv.graph() {
+vv.graph() {
   command_exists pipenv && pipenv graph && return
   echo "Dependency graph only available for pipenv"
 }
 
-venv.check() {
+vv.check() {
   command_exists pipenv && pipenv check && return
   echo "Security check only available for pipenv"
 }
 
-venv.list() {
+vv.list() {
   [[ -n "$VIRTUAL_ENV" ]] && {
     pip list
     return
@@ -151,12 +151,12 @@ venv.list() {
   pip list
 }
 
-venv.outdated() {
+vv.outdated() {
   command_exists pipenv || { echo "pipenv not found"; return 1; }
   pipenv update --outdated
 }
 
-venv.from.requirements() {
+vv.from.requirements() {
   command_exists pipenv || { echo "pipenv not found"; return 1; }
   [[ -f requirements.txt ]] || {
     echo "requirements.txt not found"
@@ -166,13 +166,13 @@ venv.from.requirements() {
   pipenv install -r requirements.txt
 }
 
-venv.export.requirements() {
+vv.export.requirements() {
   command_exists pipenv || { echo "pipenv not found"; return 1; }
   pipenv requirements --dev > requirements.txt
   echo "requirements.txt exported"
 }
 
-venv.audit() {
+vv.audit() {
   command_exists pipenv && {
     pipenv check
     return
@@ -187,7 +187,7 @@ venv.audit() {
 }
 
 
-venv.help() {
+vv.help() {
   cat <<'EOF'
 
 venv — Virtual environment helpers
