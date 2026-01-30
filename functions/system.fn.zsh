@@ -1,6 +1,41 @@
-# -------------------------
-# History utilities
-# -------------------------
+system.update() {
+  sudo apt update && sudo apt upgrade -y
+}
+
+system.clean() {
+  sudo apt autoremove -y && sudo apt autoclean
+}
+
+system.reload() {
+  source ~/.zshrc
+}
+
+# safer rm
+system.rm() {
+  command rm -i "$@"
+}
+
+system.info() {
+  command_exists neofetch && neofetch || uname -a
+}
+
+system.ports() {
+  sudo lsof -i -P -n | grep LISTEN
+}
+
+system.disk() {
+  df -h
+}
+
+system.mem() {
+  free -h
+}
+
+system.killport() {
+  [[ -z "$1" ]] && echo "Usage: system.killport <port>" && return 1
+  sudo fuser -k "${1}/tcp"
+}
+
 
 history.nuke() {
   echo "Clearing current shell history..."
@@ -16,7 +51,7 @@ history.nuke.preview() {
 
 history.nuke.all() {
   echo "This will permanently delete ALL shell / REPL history files."
-  read -q "REPLY?Continue? (y/N) "
+  # read -q "REPLY?Continue? (y/N) "
   echo
   [[ ! "$REPLY" =~ ^[Yy]$ ]] && {
     echo "Aborted."
