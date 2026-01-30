@@ -1,128 +1,127 @@
 # =====================
-# Exec into container
-# =====================
-d.ex() {
-  docker exec -it "$1" "${2:-/bin/bash}"
-}
-
-# =====================
-# Quick run (ephemeral)
-# =====================
-d.run() {
-  docker run -it --rm "$@"
-}
-
-# =====================
-# Pretty container list
+# Listing
 # =====================
 d.ps() {
   docker ps --format "table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}"
 }
 
+d.psa()       { docker ps -a; }
+d.images()    { docker images; }
+d.volumes()   { docker volume ls; }
+d.networks()  { docker network ls; }
+
 # =====================
-# Stop all running containers
+# Containers
 # =====================
-d.stop-all() {
-  docker stop $(docker ps -q)
+d.start()     { docker start "$@"; }
+d.stop()      { docker stop "$@"; }
+d.restart()   { docker restart "$@"; }
+d.rm()        { docker rm "$@"; }
+
+d.stop-all()  { docker stop $(docker ps -q); }
+d.rm-all()    { docker rm $(docker ps -aq); }
+
+d.exec() {
+  docker exec -it "$1" "${2:-/bin/bash}"
+}
+
+d.run() {
+  docker run -it --rm "$@"
 }
 
 # =====================
-# Remove all containers
+# Logs / Inspect
 # =====================
-d.rm-all() {
-  docker rm $(docker ps -aq)
-}
+d.logs()      { docker logs "$@"; }
+d.logs.f()    { docker logs -f "$@"; }
+d.inspect()   { docker inspect "$@"; }
 
-# =====================
-# Clean dangling images
-# =====================
-d.img-clean() {
-  docker image prune -f
-}
-
-# =====================
-# Full system cleanup
-# =====================
-d.nuke() {
-  docker system prune -a --volumes
-}
-
-# =====================
-# Get container IP
-# =====================
 d.ip() {
   docker inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$1"
 }
 
-# =====================
-# Resource stats
-# =====================
 d.stats() {
   docker stats --no-stream
 }
 
 # =====================
-# Docker Help
+# Images
 # =====================
+d.build()     { docker build "$@"; }
+d.pull()      { docker pull "$@"; }
+d.push()      { docker push "$@"; }
+d.rmi()       { docker rmi "$@"; }
+d.rmi.f()     { docker rmi -f "$@"; }
+
+d.img-clean() {
+  docker image prune -f
+}
+
+d.nuke() {
+  docker system prune -a --volumes
+}
+
+# =====================
+# Docker Compose
+# =====================
+dc.up()      { docker compose up "$@"; }
+dc.up.d()    { docker compose up -d "$@"; }
+dc.down()    { docker compose down; }
+dc.build()   { docker compose build "$@"; }
+dc.logs()    { docker compose logs "$@"; }
+dc.logs.f()  { docker compose logs -f "$@"; }
+dc.ps()      { docker compose ps; }
+
+
 d.help() {
   cat <<'EOF'
 
-Docker Zsh Helpers
-────────────────────────────────
+d — Docker helpers
 
-BASIC
-  d           → docker
-  di          → List images
-  dp          → List running containers
-  dpa         → List all containers
-  dv          → List volumes
-  dn          → List networks
+LISTING
+  d.ps              Pretty running containers
+  d.psa             All containers
+  d.images          List images
+  d.volumes         List volumes
+  d.networks        List networks
 
 CONTAINERS
-  dstart      → Start container
-  dstop       → Stop container
-  drestart    → Restart container
-  drm         → Remove container
-  drmf        → Force remove container
-  dex <c>     → Exec into container (default: bash)
-  drun        → Run container (ephemeral, --rm)
-
-IMAGES
-  dbuild      → Build image
-  dpull       → Pull image
-  dpush       → Push image
-  drmi        → Remove image
-  drmif       → Force remove image
-  dimg-clean  → Remove dangling images
+  d.start <c>
+  d.stop <c>
+  d.restart <c>
+  d.rm <c>
+  d.stop-all
+  d.rm-all
+  d.exec <c> [sh]
+  d.run <args>
 
 LOGS / INSPECT
-  dlogs       → Show container logs
-  dlogsf      → Follow container logs
-  dinspect    → Inspect container
-  dip <c>     → Get container IP
+  d.logs <c>
+  d.logs.f <c>
+  d.inspect <c>
+  d.ip <c>
+  d.stats
 
-LISTING / STATS
-  dps         → Pretty container list
-  dstats      → Resource usage (once)
+IMAGES
+  d.build
+  d.pull
+  d.push
+  d.rmi
+  d.rmi.f
+  d.img-clean
+  d.nuke          (destructive)
 
-BULK OPS
-  dstop-all   → Stop all running containers
-  drm-all     → Remove all containers
-  dnuke       → Remove ALL docker data (destructive)
-
-DOCKER COMPOSE
-  dc          → docker compose
-  dcu         → compose up
-  dcud        → compose up -d
-  dcd         → compose down
-  dcb         → compose build
-  dcl         → compose logs
-  dclf        → compose logs -f
-  dcp         → compose ps
+COMPOSE
+  dc.up
+  dc.up.d
+  dc.down
+  dc.build
+  dc.logs
+  dc.logs.f
+  dc.ps
 
 HELP
-  dhelp       → Show this help
+  d.help
 
-────────────────────────────────
 EOF
 }

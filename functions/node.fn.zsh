@@ -65,7 +65,7 @@ pm.reset() {
 pm.help() {
   cat <<'EOF'
 
-🟢 pm — Node package manager helpers
+pm — Node package manager helpers
 (auto-detects npm / pnpm / yarn)
 
 PACKAGE MANAGEMENT

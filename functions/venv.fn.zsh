@@ -190,7 +190,7 @@ venv.audit() {
 venv.help() {
   cat <<'EOF'
 
-🧠 venv — Virtual environment helpers
+venv — Virtual environment helpers
 
 INIT / LIFECYCLE
   venv.init <pipenv|venv>      Create a virtual environment
