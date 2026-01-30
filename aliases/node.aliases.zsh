@@ -1,1 +1,1 @@
-# . "$DOTFILES/lib/helpers.zsh"
+alias pm="pm.help"

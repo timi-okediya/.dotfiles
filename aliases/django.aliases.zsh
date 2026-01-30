@@ -1,3 +1,3 @@
 # django.aliases.zsh
-alias dj="django-admin"
+alias dj="dj.help"
 

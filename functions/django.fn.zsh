@@ -114,9 +114,44 @@ dj.resetdb() {
   dj.migrate
 }
 
-dj.help() {
-  echo "Available dj commands:"
-  typeset -f | grep '^dj\.' | sed 's/().*//'
-}
 
 dj.flush() { _dj.exec flush --no-input; }
+
+dj.help() {
+  cat <<'EOF'
+
+dj — Django helpers
+
+PROJECT
+  dj.init <project> [app]     Create Django project (auto venv/pipenv)
+
+SERVER / SHELL
+  dj.run [port]               Run development server (default: 8000)
+  dj.shell                    Open Django shell
+  dj.admin                    Create superuser
+  dj.check                    Run system checks
+
+MIGRATIONS
+  dj.mm                       Make migrations
+  dj.migrate                  Apply migrations
+  dj.mg                       Make + apply migrations
+
+TESTING / DATA
+  dj.test [args]              Run tests
+  dj.dump [app.model]         Dump data to dump.json
+  dj.loaddump                 Load data from dump.json
+  dj.flush                    Flush database (no input)
+
+UTILITIES
+  dj.apps                     Show migrations
+  dj.settings                 Show settings diff
+  dj.env                      Show DJANGO_* env vars
+  dj.logs                     Tail log files
+  dj.clean                    Remove __pycache__ and *.pyc
+  dj.resetdb                  Delete sqlite DB and re-migrate
+
+HELP
+  dj.help                     Show this help
+
+EOF
+}

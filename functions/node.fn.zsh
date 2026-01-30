@@ -1,6 +1,4 @@
-. "$DOTFILES/lib/helpers.zsh"
-
-
+# node.fn.zsh
 pm.install() {
   local pm=$(_pm_detect)
   [[ "$pm" == "npm" ]] && npm install "$@" || command "$pm" install "$@"
@@ -64,3 +62,36 @@ pm.reset() {
   pm.install
 }
 
+pm.help() {
+  cat <<'EOF'
+
+🟢 pm — Node package manager helpers
+(auto-detects npm / pnpm / yarn)
+
+PACKAGE MANAGEMENT
+  pm.install [pkg...]        Install dependencies
+  pm.add [pkg...]            Add dependency
+  pm.add.dev [pkg...]        Add dev dependency
+  pm.remove [pkg...]         Remove dependency
+  pm.update [pkg...]         Update dependencies
+  pm.list                    List installed packages (top-level)
+  pm.reset                   Remove node_modules + reinstall
+
+SCRIPTS
+  pm.run <script>            Run package.json script
+  pm.dev                     Run "dev" script
+  pm.build                   Run "build" script
+  pm.test [args]             Run tests
+  pm.lint                    Run linter
+
+INFO / UTILITIES
+  pm.which                   Show detected package manager
+  pm.version                 Show package manager version
+  node.version               Show Node.js version
+  node.clean                 Remove node_modules and lockfiles
+
+HELP
+  pm.help                    Show this help
+
+EOF
+}
