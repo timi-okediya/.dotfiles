@@ -5,9 +5,10 @@
 : "${MONGO_LOG_DIR:=$HOME/.local/state/mongo}"
 : "${MONGO_LOG_FILE:=$MONGO_LOG_DIR/mongod.log}"
 : "${MONGO_PORT:=27017}"
-: "${MONGO_BIND:=127.0.0.1}"
+: "${MONGO_BIND:=0.0.0.0}"
 : "${MONGO_CONTAINER:=mongo-local}"
 : "${MONGO_IMAGE:=mongo:6}"
+: "${MONGO_AUTH:=false}"
 
 _mongo.shell_cmd() {
   if command -v mongosh >/dev/null 2>&1; then
@@ -36,7 +37,8 @@ mongo.local.start() {
   mongod \
     --dbpath "$MONGO_DATA_DIR" \
     --logpath "$MONGO_LOG_FILE" \
-    --bind_ip "$MONGO_BIND" \
+    # --bind_ip "$MONGO_BIND" \
+    --bind_ip_all \
     --port "$MONGO_PORT" \
     --fork
 }
@@ -61,7 +63,7 @@ mongo.local.status() {
 mongo.local.shell() {
   local shell_cmd
   shell_cmd=$(_mongo.shell_cmd)
-  command "$shell_cmd" --host "$MONGO_BIND" --port "$MONGO_PORT"
+  command "$shell_cmd" --host 127.0.0.1 --port "$MONGO_PORT"
 }
 
 mongo.local.logs() {
@@ -80,6 +82,20 @@ mongo.local.restore() {
   [[ -d "$in_dir" ]] || { echo "Backup dir not found: $in_dir"; return 1; }
   mongorestore --host "$MONGO_BIND" --port "$MONGO_PORT" "$in_dir"
 }
+
+mongo.local.restart() {
+  mongo.local.stop
+  sleep 1
+  mongo.local.start
+}
+
+
+mongo.win.uri() {
+  local ip
+  ip=$(ip route | awk '/default/ {print $3}')
+  echo "mongodb://${ip}:${MONGO_PORT}"
+}
+
 
 # -------------------------
 # Docker container

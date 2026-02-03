@@ -26,6 +26,30 @@ mysql.local.ping() {
   _mysql.exec -e "SELECT 1;"
 }
 
+mysql.local.start() {
+  sudo service mysql start
+}
+
+mysql.local.stop() {
+  sudo service mysql stop
+}
+
+mysql.local.sec_installation() {
+  sudo mysql_secure_installation
+}
+
+mysql.local.restart() {
+  sudo service mysql restart
+}
+
+mysql.local.status() {
+  sudo service mysql status
+}
+
+mysql.local.logs() {
+  sudo tail -f /var/log/mysql/error.log
+}
+
 # -------------------------
 # Docker container
 # -------------------------
