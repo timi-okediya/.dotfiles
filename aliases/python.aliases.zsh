@@ -1,1 +1,20 @@
 alias py=python3
+
+# venv helpers (short aliases)
+alias vinit='venv.init'
+alias vstart='venv.start'
+alias vstop='venv.stop'
+alias vstat='venv.status'
+alias vrebuild='venv.rebuild'
+alias vdestroy='venv.destroy'
+alias vadd='venv.add'
+alias vrm='venv.remove'
+alias vlist='venv.list'
+alias vfreeze='venv.freeze'
+alias vgraph='venv.graph'
+alias vcheck='venv.check'
+alias vout='venv.outdated'
+alias vfromreq='venv.from.requirements'
+alias vexportreq='venv.export.requirements'
+alias vaudit='venv.audit'
+alias vhelp='venv.help'

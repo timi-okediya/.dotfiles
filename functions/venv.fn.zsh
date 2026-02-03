@@ -1,6 +1,6 @@
 # venv.fn.zsh
 
-ve.init() {
+venv.init() {
   local type="$1"
 
   # ---- validation ----
@@ -52,7 +52,25 @@ ve.init() {
   fi
 }
 
-ve.deactivate() {
+venv.start() {
+  [[ -n "$VIRTUAL_ENV" ]] && return
+
+  if [[ -d ".venv" ]]; then
+    source .venv/bin/activate
+    return
+  fi
+
+  if command -v pipenv >/dev/null 2>&1; then
+    pipenv shell
+    return
+  fi
+
+  echo "No virtual environment found (.venv or pipenv)"
+  return 1
+}
+
+
+venv.stop() {
   command_exists deactivate || {
     echo "No active virtualenv"
     return 1
@@ -62,7 +80,7 @@ ve.deactivate() {
   echo "Virtualenv deactivated"
 }
 
-ve.status() {
+venv.status() {
   [[ -n "$VIRTUAL_ENV" ]] && {
     echo "Active: $VIRTUAL_ENV"
     return
@@ -76,7 +94,7 @@ ve.status() {
   echo "No virtual environment active"
 }
 
-ve.destroy() {
+venv.destroy() {
   echo "This will delete .venv"
 
   rm -rf .venv
@@ -85,7 +103,7 @@ ve.destroy() {
   command_exists pipenv && pipenv --rm 2>/dev/null
 }
 
-ve.rebuild() {
+venv.rebuild() {
   local type="$1"
 
   [[ -z "$type" ]] && {
@@ -97,7 +115,7 @@ ve.rebuild() {
   venv.init "$type"
 }
 
-ve.install() {
+venv.add() {
   [[ -n "$VIRTUAL_ENV" ]] && pip install "$@" && return
 
   command_exists pipenv && pipenv install "$@" && return
@@ -105,7 +123,7 @@ ve.install() {
   echo "No active environment"
 }
 
-ve.uninstall() {
+venv.remove() {
   [[ -n "$VIRTUAL_ENV" ]] && pip uninstall "$@" && return
 
   command_exists pipenv && pipenv uninstall "$@" && return
@@ -113,7 +131,7 @@ ve.uninstall() {
   echo "No active environment"
 }
 
-ve.freeze() {
+venv.freeze() {
   [[ -n "$VIRTUAL_ENV" ]] && pip freeze > requirements.txt && {
     echo "requirements.txt created"
     return
@@ -127,17 +145,17 @@ ve.freeze() {
   echo "No environment found"
 }
 
-ve.graph() {
+venv.graph() {
   command_exists pipenv && pipenv graph && return
   echo "Dependency graph only available for pipenv"
 }
 
-ve.check() {
+venv.check() {
   command_exists pipenv && pipenv check && return
   echo "Security check only available for pipenv"
 }
 
-ve.list() {
+venv.list() {
   [[ -n "$VIRTUAL_ENV" ]] && {
     pip list
     return
@@ -151,12 +169,12 @@ ve.list() {
   pip list
 }
 
-ve.outdated() {
+venv.outdated() {
   command_exists pipenv || { echo "pipenv not found"; return 1; }
   pipenv update --outdated
 }
 
-ve.from.requirements() {
+venv.from.requirements() {
   command_exists pipenv || { echo "pipenv not found"; return 1; }
   [[ -f requirements.txt ]] || {
     echo "requirements.txt not found"
@@ -166,13 +184,13 @@ ve.from.requirements() {
   pipenv install -r requirements.txt
 }
 
-ve.export.requirements() {
+venv.export.requirements() {
   command_exists pipenv || { echo "pipenv not found"; return 1; }
   pipenv requirements --dev > requirements.txt
   echo "requirements.txt exported"
 }
 
-ve.audit() {
+venv.audit() {
   command_exists pipenv && {
     pipenv check
     return
@@ -187,21 +205,22 @@ ve.audit() {
 }
 
 
-ve.help() {
+venv.help() {
   cat <<'EOF'
 
 venv — Virtual environment helpers
 
 INIT / LIFECYCLE
   venv.init <pipenv|venv>      Create a virtual environment
+  venv.start                   Activate .venv or enter pipenv shell
   venv.rebuild <pipenv|venv>   Destroy and recreate environment
   venv.destroy                 Remove .venv / pipenv environment
-  venv.deactivate              Deactivate active virtualenv
+  venv.stop                    Deactivate active virtualenv
   venv.status                  Show active environment
 
 PACKAGE MANAGEMENT
-  venv.install <pkg...>        Install package(s)
-  venv.uninstall <pkg...>      Uninstall package(s)
+  venv.add <pkg...>            Install package(s)
+  venv.remove <pkg...>         Uninstall package(s)
   venv.list                    List installed packages
   venv.freeze                  Export requirements.txt
   venv.from.requirements       Install from requirements.txt
