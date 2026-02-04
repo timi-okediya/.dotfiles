@@ -1,14 +1,21 @@
 # mongodb.fn.zsh
+# MongoDB helpers for WSL / Linux
+# Local mode uses system mongod service
+# Docker mode uses user-managed container
 
-# Defaults (override in your shell if desired)
+# -------------------------
+# Defaults (Docker only)
+# -------------------------
+
 : "${MONGO_DATA_DIR:=$HOME/.local/share/mongo}"
 : "${MONGO_LOG_DIR:=$HOME/.local/state/mongo}"
-: "${MONGO_LOG_FILE:=$MONGO_LOG_DIR/mongod.log}"
-: "${MONGO_PORT:=27017}"
-: "${MONGO_BIND:=0.0.0.0}"
 : "${MONGO_CONTAINER:=mongo-local}"
 : "${MONGO_IMAGE:=mongo:6}"
-: "${MONGO_AUTH:=false}"
+: "${MONGO_PORT:=27017}" # Docker ONLY
+
+# -------------------------
+# Internals
+# -------------------------
 
 _mongo.shell_cmd() {
   if command -v mongosh >/dev/null 2>&1; then
@@ -22,80 +29,86 @@ _mongo.ensure_dirs() {
   mkdir -p "$MONGO_DATA_DIR" "$MONGO_LOG_DIR"
 }
 
+_mongo.require_sudo() {
+  sudo -n true 2>/dev/null || sudo -v || return 1
+}
+
 # -------------------------
-# Local mongod
+# Local mongod (system service)
+# Uses /etc/mongod.conf
+# Data: /var/lib/mongodb
+# Logs: /var/log/mongodb OR journalctl
 # -------------------------
 
 mongo.local.start() {
-  _mongo.ensure_dirs
-
-  if pgrep -x mongod >/dev/null 2>&1; then
-    echo "mongod already running"
-    return 0
-  fi
-
-  mongod \
-    --dbpath "$MONGO_DATA_DIR" \
-    --logpath "$MONGO_LOG_FILE" \
-    # --bind_ip "$MONGO_BIND" \
-    --bind_ip_all \
-    --port "$MONGO_PORT" \
-    --fork
+  _mongo.require_sudo || return 1
+  echo "Starting mongod (system service)..."
+  sudo service mongod start
 }
 
 mongo.local.stop() {
-  if ! pgrep -x mongod >/dev/null 2>&1; then
-    echo "mongod not running"
-    return 0
-  fi
+  _mongo.require_sudo || return 1
+  echo "Stopping mongod (system service)..."
+  sudo service mongod stop
+}
 
-  mongod --dbpath "$MONGO_DATA_DIR" --shutdown
+mongo.local.restart() {
+  _mongo.require_sudo || return 1
+  echo "Restarting mongod (system service)..."
+  sudo service mongod restart
 }
 
 mongo.local.status() {
-  if pgrep -x mongod >/dev/null 2>&1; then
-    echo "mongod running on ${MONGO_BIND}:${MONGO_PORT}"
-  else
-    echo "mongod not running"
-  fi
+  _mongo.require_sudo || return 1
+  sudo service mongod status
 }
 
 mongo.local.shell() {
   local shell_cmd
   shell_cmd=$(_mongo.shell_cmd)
-  command "$shell_cmd" --host 127.0.0.1 --port "$MONGO_PORT"
+  command "$shell_cmd"
 }
 
 mongo.local.logs() {
-  [[ -f "$MONGO_LOG_FILE" ]] || { echo "No log file at $MONGO_LOG_FILE"; return 1; }
-  tail -f "$MONGO_LOG_FILE"
+  _mongo.require_sudo || return 1
+
+  if command -v journalctl >/dev/null 2>&1; then
+    sudo journalctl -u mongod -f
+  elif [[ -f /var/log/mongodb/mongod.log ]]; then
+    sudo tail -f /var/log/mongodb/mongod.log
+  else
+    echo "No MongoDB logs found"
+    return 1
+  fi
 }
 
 mongo.local.backup() {
   local out_dir="${1:-mongo-backup}"
-  mongodump --host "$MONGO_BIND" --port "$MONGO_PORT" --out "$out_dir"
+  mongodump --out "$out_dir"
   echo "Backup written to $out_dir"
 }
 
 mongo.local.restore() {
   local in_dir="${1:-mongo-backup}"
   [[ -d "$in_dir" ]] || { echo "Backup dir not found: $in_dir"; return 1; }
-  mongorestore --host "$MONGO_BIND" --port "$MONGO_PORT" "$in_dir"
+  mongorestore "$in_dir"
 }
 
-mongo.local.restart() {
-  mongo.local.stop
-  sleep 1
-  mongo.local.start
+mongo.local.config() {
+  _mongo.require_sudo || return 1
+  echo "/etc/mongod.conf"
+  sudo sed -n '1,200p' /etc/mongod.conf
 }
 
+# -------------------------
+# Windows → WSL connection helper
+# -------------------------
 
 mongo.win.uri() {
   local ip
   ip=$(ip route | awk '/default/ {print $3}')
-  echo "mongodb://${ip}:${MONGO_PORT}"
+  echo "mongodb://${ip}:27017"
 }
-
 
 # -------------------------
 # Docker container
@@ -137,17 +150,22 @@ mongo.docker.logs() {
 }
 
 # -------------------------
-# Status
+# Unified status
 # -------------------------
 
 mongo.status() {
   local local_status="stopped"
   local docker_status="stopped"
 
-  pgrep -x mongod >/dev/null 2>&1 && local_status="running"
-  docker ps --format '{{.Names}}' 2>/dev/null | grep -q "^${MONGO_CONTAINER}$" && docker_status="running"
+  if sudo service mongod status >/dev/null 2>&1; then
+    local_status="running"
+  fi
 
-  echo "MongoDB local: $local_status"
+  docker ps --format '{{.Names}}' 2>/dev/null \
+    | grep -q "^${MONGO_CONTAINER}$" \
+    && docker_status="running"
+
+  echo "MongoDB local (service): $local_status"
   echo "MongoDB docker ($MONGO_CONTAINER): $docker_status"
 }
 
@@ -160,14 +178,16 @@ mongo.help() {
 
 mongo — MongoDB helpers
 
-LOCAL
-  mongo.local.start           Start local mongod
-  mongo.local.stop            Stop local mongod
-  mongo.local.status          Show local mongod status
+LOCAL (system service)
+  mongo.local.start           Start mongod
+  mongo.local.stop            Stop mongod
+  mongo.local.restart         Restart mongod
+  mongo.local.status          Service status
   mongo.local.shell           Connect with mongosh/mongo
-  mongo.local.logs            Tail mongod log
-  mongo.local.backup [dir]    mongodump to dir (default: mongo-backup)
-  mongo.local.restore [dir]   mongorestore from dir
+  mongo.local.logs            Tail mongod logs
+  mongo.local.backup [dir]    mongodump (default: mongo-backup)
+  mongo.local.restore [dir]   mongorestore
+  mongo.local.config          View /etc/mongod.conf
 
 DOCKER
   mongo.docker.start          Start container (create if needed)
@@ -179,9 +199,9 @@ DOCKER
 STATUS
   mongo.status                Show local + docker status
 
-ENV VARS
-  MONGO_DATA_DIR, MONGO_LOG_DIR, MONGO_LOG_FILE
-  MONGO_PORT, MONGO_BIND, MONGO_CONTAINER, MONGO_IMAGE
+NOTES
+  - Local MongoDB uses /etc/mongod.conf
+  - MONGO_PORT applies ONLY to docker mode
 
 EOF
 }
