@@ -5,12 +5,12 @@ venv.init() {
 
   # ---- validation ----
   if [[ -z "$type" ]]; then
-    echo "Usage: venv.init <pipenv|venv>"
+    echo "Usage: venv.init <pipenv|uv|venv>"
     return 1
   fi
 
-  if [[ "$type" != "pipenv" && "$type" != "venv" ]]; then
-    echo "Virtual environment type must be 'pipenv' or 'venv'"
+  if [[ "$type" != "pipenv" && "$type" != "uv" && "$type" != "venv" ]]; then
+    echo "Virtual environment type must be 'pipenv', 'uv', or 'venv'"
     return 1
   fi
 
@@ -30,6 +30,24 @@ venv.init() {
     fi
 
     echo "Pipenv environment ready"
+    return 0
+  fi
+
+  # ---- uv ----
+  if [[ "$type" == "uv" ]]; then
+    if ! command_exists uv; then
+      echo "uv is not installed"
+      return 1
+    fi
+
+    if [[ -d ".venv" ]]; then
+      echo ".venv already exists — skipping creation"
+    else
+      uv venv .venv
+      echo "Virtual environment created at .venv"
+    fi
+
+    echo "Activate with: source .venv/bin/activate"
     return 0
   fi
 
@@ -80,6 +98,79 @@ venv.stop() {
   echo "Virtualenv deactivated"
 }
 
+# ---- uv package operations ----
+
+_venv.uv.python() {
+  if [[ -n "$VIRTUAL_ENV" ]]; then
+    print -r -- "$VIRTUAL_ENV"
+    return 0
+  fi
+
+  if [[ -d ".venv" ]]; then
+    print -r -- ".venv"
+    return 0
+  fi
+
+  echo "No virtual environment found (.venv or active environment)"
+  return 1
+}
+
+_venv.uv.require() {
+  command_exists uv || { echo "uv is not installed"; return 1; }
+}
+
+venv.uv.add() {
+  _venv.uv.require || return 1
+  local python
+  python=$(_venv.uv.python) || return 1
+  uv pip install --python "$python" "$@"
+}
+
+venv.uv.remove() {
+  _venv.uv.require || return 1
+  local python
+  python=$(_venv.uv.python) || return 1
+  uv pip uninstall --python "$python" "$@"
+}
+
+venv.uv.list() {
+  _venv.uv.require || return 1
+  local python
+  python=$(_venv.uv.python) || return 1
+  uv pip list --python "$python"
+}
+
+venv.uv.freeze() {
+  _venv.uv.require || return 1
+  local python
+  python=$(_venv.uv.python) || return 1
+  uv pip freeze --python "$python" > requirements.txt
+  echo "requirements.txt created"
+}
+
+venv.uv.sync() {
+  _venv.uv.require || return 1
+  local requirements_file="${1:-requirements.txt}"
+  local python
+  python=$(_venv.uv.python) || return 1
+  [[ -f "$requirements_file" ]] || { echo "Requirements file not found: $requirements_file"; return 1; }
+  uv pip sync --python "$python" "$requirements_file"
+}
+
+venv.uv.check() {
+  _venv.uv.require || return 1
+  local python
+  python=$(_venv.uv.python) || return 1
+  uv pip check --python "$python"
+}
+
+venv.uv.graph() {
+  _venv.uv.require || return 1
+  local python
+  python=$(_venv.uv.python) || return 1
+  uv pip tree --python "$python"
+}
+
 venv.status() {
   [[ -n "$VIRTUAL_ENV" ]] && {
     echo "Active: $VIRTUAL_ENV"
@@ -107,7 +198,7 @@ venv.rebuild() {
   local type="$1"
 
   [[ -z "$type" ]] && {
-    echo "Usage: venv.rebuild <pipenv|venv>"
+    echo "Usage: venv.rebuild <pipenv|uv|venv>"
     return 1
   }
 
@@ -211,9 +302,9 @@ venv.help() {
 venv — Virtual environment helpers
 
 INIT / LIFECYCLE
-  venv.init <pipenv|venv>      Create a virtual environment
+  venv.init <pipenv|uv|venv>   Create a virtual environment
   venv.start                   Activate .venv or enter pipenv shell
-  venv.rebuild <pipenv|venv>   Destroy and recreate environment
+  venv.rebuild <pipenv|uv|venv> Destroy and recreate environment
   venv.destroy                 Remove .venv / pipenv environment
   venv.stop                    Deactivate active virtualenv
   venv.status                  Show active environment
@@ -233,6 +324,15 @@ PIPENV-ONLY
 
 SECURITY / AUDIT
   venv.audit                   Run pipenv check or pip-audit
+
+UV
+  venv.uv.add <pkg...>         Install package(s) with uv
+  venv.uv.remove <pkg...>      Uninstall package(s) with uv
+  venv.uv.list                 List packages with uv
+  venv.uv.freeze               Export requirements.txt with uv
+  venv.uv.sync [file]          Sync environment from requirements.txt
+  venv.uv.check                Check installed package compatibility
+  venv.uv.graph                Show dependency tree with uv
 
 INFO
   venv.help                    Show this help

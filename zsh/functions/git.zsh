@@ -1,4 +1,4 @@
-# functions/git.zsh
+# Git shortcuts
 gpull() {
   git pull origin "${1:-$(git branch --show-current)}"
 }

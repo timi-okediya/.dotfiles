@@ -1,25 +1,22 @@
-# .dotfiles/dotfiles.zsh
+#!/usr/bin/env zsh
+# Source this file from .zshrc: source /path/to/.dotfiles/dotfiles.zsh
 
-# Prevent double-loading
-[[ -n "$DOTFILES_LOADED" ]] && return
-DOTFILES_LOADED=1  # Remove 'export'
+[[ -n ${DOTFILES_LOADED:-} ]] && return 0
+typeset -g DOTFILES_LOADED=1
 
-DOTFILES_DIR="$HOME/.dotfiles"
+typeset -g DOTFILES_DIR="${${(%):-%N}:A:h}"
+typeset -g DOTFILES_ZSH_DIR="$DOTFILES_DIR/zsh"
 
-# --- helpers (internal) ---
-source "$DOTFILES_DIR/lib/helpers.zsh"
+source "$DOTFILES_ZSH_DIR/lib/helpers.zsh"
 
-# --- PATH ---
-if [[ ":$PATH:" != *":$DOTFILES_DIR/scripts/bin:"* ]]; then
-  export PATH="$DOTFILES_DIR/scripts/bin:$PATH"
+if [[ -d "$DOTFILES_DIR/bin" && ":$PATH:" != *":$DOTFILES_DIR/bin:"* ]]; then
+  export PATH="$DOTFILES_DIR/bin:$PATH"
 fi
 
-# --- aliases ---
-for file in "$DOTFILES_DIR"/aliases/*.aliases.zsh(N); do
+for file in "$DOTFILES_ZSH_DIR"/aliases/*.zsh(N); do
   source "$file"
 done
 
-# --- functions ---
-for file in "$DOTFILES_DIR"/functions/*.fn.zsh(N); do
+for file in "$DOTFILES_ZSH_DIR"/functions/*.zsh(N); do
   source "$file"
 done

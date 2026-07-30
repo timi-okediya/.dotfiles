@@ -5,7 +5,7 @@
 dj.init() {
   local project="$1"
   local app="$2"
-  local exec_prefix="python"
+  local -a runner=()
 
   [[ -z "$project" ]] && {
     echo "Usage: dj.init <project_name> [app_name]"
@@ -17,7 +17,7 @@ dj.init() {
   if command -v pipenv >/dev/null && [[ -f Pipfile ]]; then
     echo "Using Pipenv (existing)"
     pipenv install django
-    exec_prefix="pipenv run"
+    runner=(pipenv run)
 
   elif [[ -n "$VIRTUAL_ENV" ]]; then
     echo "Using active venv"
@@ -33,7 +33,7 @@ dj.init() {
   elif command -v pipenv >/dev/null; then
     echo "Creating Pipenv env"
     pipenv install django
-    exec_prefix="pipenv run"
+    runner=(pipenv run)
 
   else
     echo "Creating .venv"
@@ -43,12 +43,12 @@ dj.init() {
   fi
 
   echo "Creating project: $project"
-  $exec_prefix django-admin startproject "$project"
+  "${runner[@]}" django-admin startproject "$project"
   cd "$project" || return 1
 
   [[ -n "$app" ]] && {
     echo "Creating app: $app"
-    $exec_prefix python manage.py startapp "$app"
+    "${runner[@]}" python manage.py startapp "$app"
   }
 
   echo "Django ready"

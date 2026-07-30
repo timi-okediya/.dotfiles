@@ -18,3 +18,13 @@ alias vfromreq='venv.from.requirements'
 alias vexportreq='venv.export.requirements'
 alias vaudit='venv.audit'
 alias vhelp='venv.help'
+
+# uv shortcuts
+alias vuinit='venv.init uv'
+alias vuadd='venv.uv.add'
+alias vurm='venv.uv.remove'
+alias vulist='venv.uv.list'
+alias vufreeze='venv.uv.freeze'
+alias vusync='venv.uv.sync'
+alias vucheck='venv.uv.check'
+alias vugraph='venv.uv.graph'

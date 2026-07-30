@@ -51,9 +51,10 @@ history.nuke.preview() {
 
 history.nuke.all() {
   echo "This will permanently delete ALL shell / REPL history files."
-  # read -q "REPLY?Continue? (y/N) "
+  local reply
+  read -q "reply?Continue? (y/N) "
   echo
-  [[ ! "$REPLY" =~ ^[Yy]$ ]] && {
+  [[ "$reply" != [Yy] ]] && {
     echo "Aborted."
     return 1
   }

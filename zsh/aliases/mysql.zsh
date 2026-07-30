@@ -1,4 +1,4 @@
-# mysql.aliases.zsh
+# MySQL shortcuts
 alias mysqlh="mysql.help"
 
 # local

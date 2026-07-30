@@ -1,4 +1,4 @@
-# django.aliases.zsh
+# Django shortcuts
 alias dj="dj.help"
 
 # django helpers (short aliases)
@@ -17,7 +17,7 @@ alias dflush='dj.flush'
 alias dapps='dj.apps'
 alias dsettings='dj.settings'
 alias denv='dj.env'
-alias dlogs='dj.logs'
+alias djlogs='dj.logs'
 alias dclean='dj.clean'
 alias dreset='dj.resetdb'
 alias dhelp='dj.help'

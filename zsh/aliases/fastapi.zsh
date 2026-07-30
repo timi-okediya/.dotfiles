@@ -1,4 +1,4 @@
-# fastapi.aliases.zsh
+# FastAPI shortcuts
 alias fa="fastapi.help"
 
 alias farun='fastapi.run'

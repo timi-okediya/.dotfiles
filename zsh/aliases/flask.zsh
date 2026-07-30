@@ -1,4 +1,4 @@
-# flask.aliases.zsh
+# Flask shortcuts
 alias fl="flask.help"
 
 alias flrun='flask.run'

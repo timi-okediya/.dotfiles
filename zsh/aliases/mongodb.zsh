@@ -1,10 +1,10 @@
-# mongodb.aliases.zsh
+# MongoDB shortcuts
 alias mongo="mongo.help"
 
 # local mongod
 alias mstart='mongo.local.start'
 alias mstop='mongo.local.stop'
-alias mstat='mongo.local.status'
+alias mlocalstat='mongo.local.status'
 alias mshell='mongo.local.shell'
 alias mlogs='mongo.local.logs'
 alias mbackup='mongo.local.backup'
